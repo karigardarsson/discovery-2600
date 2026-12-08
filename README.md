@@ -4,6 +4,8 @@ Explore your Behringer 2600 one fader or patch cable at a time. See what to chan
 
 ## Open the Lab
 
+**[Open Discovery Lab](https://karigardarsson.github.io/discovery-2600/?discovery)** · **[Opna á íslensku](https://karigardarsson.github.io/discovery-2600/?discovery&lang=is)**
+
 For offline use, download or clone this folder and keep the files together. Open **Open Discovery Lab.html** for English or **Opna 2600 Lab.html** for Icelandic in your browser.
 
 ## Try this first
