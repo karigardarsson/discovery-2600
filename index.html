@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2600 Patch Compiler</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="safari.css">
+  <link rel="stylesheet" href="discovery.css">
+  <script defer src="lab-is.js"></script>
+  <script defer src="lab-language.js"></script>
+  <script defer src="hardware.js"></script>
+  <script defer src="analysis.js"></script>
+  <script defer src="compiler.js"></script>
+  <script defer src="audio-features.js"></script>
+  <script defer src="inverse.js"></script>
+  <script defer src="inverse-ui.js"></script>
+  <script defer src="safari.js"></script>
+  <script defer src="discovery.js"></script>
+  <script defer src="patch-guide.js"></script>
+  <script defer src="sq1.js"></script>
+  <script defer src="sq1-guide.js"></script>
+  <script defer src="sq1-ui.js"></script>
+  <script defer src="uno.js"></script>
+  <script defer src="uno-ui.js"></script>
+  <script defer src="discovery-ui.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="mast">
+      <div class="wordmark">2600<span></span></div>
+      <div><h1>Patch Compiler</h1><p>Behringer 2600 · offline patch workbench</p></div>
+    </div>
+    <div class="actions">
+      <button id="lab-toggle" type="button" aria-controls="lab" aria-expanded="false">Discovery Lab</button>
+      <button id="wav-open" type="button">WAV → Patch</button>
+      <button id="new" type="button">New patch</button>
+      <label class="button" for="import" tabindex="0">Import JSON</label>
+      <input id="import" type="file" accept=".json,application/json" hidden>
+      <button id="export" type="button">Export JSON</button>
+      <button id="print" type="button">Print</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+
+    <section id="lab" class="lab" aria-labelledby="lab-title" hidden>
+      <header class="lab-head">
+        <h2 id="lab-title" tabindex="-1">2600 <span>Discovery Lab</span></h2>
+        <div class="lab-languages" role="group" aria-label="Language">
+          <a href="?discovery&amp;lang=is" lang="is" target="_blank" rel="noopener">Íslenska</a>
+          <a href="?discovery&amp;lang=en" lang="en" target="_blank" rel="noopener">English</a>
+        </div>
+      </header>
+
+      <nav class="lab-nav" aria-label="Ways to explore">
+        <button type="button" data-lab-view="surprise"><strong>Surprise me</strong><span>Try one musical experiment</span></button>
+        <button type="button" data-lab-view="continue"><strong>Continue my patch</strong><span>Follow the sound you have</span></button>
+        <button type="button" data-lab-view="understand"><strong>Understand</strong><span>Find a jack or trace a factory route</span></button>
+        <button type="button" data-lab-view="sq1" aria-controls="lab-sq1"><strong>SQ‑1</strong><span>Play the 2600 in steps</span></button>
+        <button type="button" data-lab-view="uno" aria-controls="lab-uno"><strong>UNO PRO X</strong><span>Play it with SQ‑1 and 2600</span></button>
+      </nav>
+
+      <div class="lab-body">
+        <aside class="lab-rail" aria-label="Experiments and checkpoints">
+          <section class="lab-collection" aria-labelledby="lab-collection-title">
+            <h2 id="lab-collection-title">Experiments</h2>
+            <div id="lab-experiments" class="lab-experiments"></div>
+            <button type="button" id="lab-open-guide" data-lab-view="guide" aria-controls="lab-guide">Patch guide</button>
+          </section>
+          <details class="lab-journal" open>
+            <summary>Patch checkpoints</summary>
+            <form id="lab-save-form">
+              <label for="lab-note">What did you hear? <span>(optional)</span></label>
+              <textarea id="lab-note" rows="2" maxlength="600" placeholder="Write a listening note…"></textarea>
+              <div class="lab-journal-actions">
+                <button type="submit">Save this setup</button>
+                <button type="button" id="lab-copy-card">Copy patch card</button>
+              </div>
+            </form>
+            <p id="lab-saved" role="status"></p>
+            <p id="lab-copied" role="status"></p>
+            <div id="lab-copy-fallback" hidden>
+              <label for="lab-card-text">Patch card text</label>
+              <textarea id="lab-card-text" rows="6" readonly></textarea>
+            </div>
+            <div id="lab-checkpoints"></div>
+          </details>
+        </aside>
+        <div class="lab-main">
+          <details id="lab-request" class="lab-card lab-request">
+            <summary>Build a request <span>Choose sounds and combine effects</span></summary>
+            <form id="lab-request-form">
+              <div id="lab-request-basic" class="lab-request-fields"></div>
+              <details>
+                <summary>More combinations</summary>
+                <div id="lab-request-extra" class="lab-request-fields"></div>
+              </details>
+              <details>
+                <summary>Tested examples</summary>
+                <div id="lab-request-examples" class="lab-request-chips"></div>
+              </details>
+              <div class="lab-request-preview">
+                <span class="lab-micro">Your request</span>
+                <output id="lab-request-text" aria-live="polite">Choose a sound or effect.</output>
+              </div>
+              <div id="lab-request-hints" aria-live="polite"></div>
+              <div class="lab-request-actions">
+                <button type="submit" id="lab-request-ask" disabled>Ask the guide</button>
+                <button type="reset">Clear</button>
+              </div>
+            </form>
+          </details>
+
+          <section id="lab-surprise" class="lab-card lab-experiment">
+            <div class="lab-stage">
+              <header class="lab-stage-intro">
+                <p id="lab-topic" class="lab-micro"></p>
+                <h2 id="lab-experiment-title" tabindex="-1"></h2>
+                <p id="lab-goal"></p>
+                <button type="button" id="lab-go-setup">Panel setup ↓</button>
+              </header>
+              <section class="lab-monitor" aria-labelledby="lab-scope-title">
+                <header class="lab-monitor-label lab-micro">
+                  <h3 id="lab-scope-title"></h3>
+                  <div class="lab-monitor-tools">
+                    <span>Conceptual sketch</span>
+                    <button type="button" id="lab-show-a" aria-controls="lab-trace" aria-pressed="false" hidden>Show A</button>
+                  </div>
+                </header>
+                <div class="lab-screen">
+                  <span id="lab-scope-caption" class="lab-micro" aria-hidden="true"></span>
+                  <canvas id="lab-trace" role="img"></canvas>
+                  <span id="lab-scope-marker" class="lab-micro" aria-hidden="true"></span>
+                </div>
+                <div class="lab-ab" role="group" aria-label="Compare the two setups">
+                  <button type="button" id="lab-a"><span>A</span> Starting setup</button>
+                  <button type="button" id="lab-b"><span>B</span> <span id="lab-change-label"></span></button>
+                </div>
+              </section>
+            </div>
+            <div id="lab-route-chips" class="lab-route-chips" aria-label="Jacks in this experiment"></div>
+            <div class="lab-listening-row">
+              <div class="lab-move">
+                <h3 id="lab-move-title"></h3>
+                <ul id="lab-switch-list"></ul>
+                <div id="lab-panel-move" class="lab-panel-move" hidden></div>
+              </div>
+              <div class="lab-listen">
+                <strong>Listen for</strong><p id="lab-listen"></p><p id="lab-play"></p>
+              </div>
+            </div>
+            <details id="lab-why">
+              <summary>Why it happens</summary>
+              <p id="lab-fact"></p>
+              <button type="button" id="lab-find">Find it on the panel</button>
+            </details>
+            <div class="lab-next-row">
+              <button type="button" id="lab-keep-exploring">Continue this setup</button>
+              <button type="button" id="lab-next"></button>
+            </div>
+          </section>
+
+          <section id="lab-continue" class="lab-card" hidden>
+            <h2 id="lab-current" tabindex="-1"></h2>
+            <p>Using the settings and cables recorded in Patch Compiler.</p>
+            <div class="lab-load">
+              <label for="lab-safari">Choose a Safari patch
+                <select id="lab-safari"><option value="">Select a patch…</option></select>
+              </label>
+              <button type="button" id="lab-edit-current">Edit recorded panel</button>
+              <button type="button" id="lab-record-new">Record a new patch</button>
+            </div>
+            <div id="lab-directions" class="lab-directions"></div>
+          </section>
+
+          <section id="lab-understand" class="lab-card" hidden>
+            <button type="button" id="lab-back-to-patch" hidden></button>
+            <h2>Find it on the 2600</h2>
+            <p>Choose a section in this front-panel locator. Open a jack to see where it is fed from or where it goes.</p>
+            <div id="lab-panel" class="lab-panel" role="group" aria-label="Front-panel sections"></div>
+            <section class="lab-panel-detail">
+              <h3 id="lab-module-name"></h3>
+              <p id="lab-module-fact"></p>
+              <label for="lab-jack">Patch jack <select id="lab-jack"></select></label>
+              <div id="lab-jack-info" class="lab-jack-info"></div>
+              <details>
+                <summary>Controls and recorded positions</summary>
+                <ul id="lab-module-controls"></ul>
+              </details>
+              <div class="lab-listen"><strong>Try on the 2600</strong><p id="lab-module-hear"></p></div>
+              <button type="button" id="lab-module-experiment" hidden></button>
+            </section>
+            <a class="lab-guide-link" href="https://heliart.ee/static/custom/File/Tooteinfo/quick_start/Behringer-2600_QSG_EN.pdf" target="_blank" rel="noopener">Behringer guide and full panel sheet ↗</a>
+          </section>
+
+          <section id="lab-guide" class="lab-card lab-guide" hidden>
+            <div class="lab-guide-heading">
+              <h2 id="lab-guide-title" tabindex="-1">What do you want to hear?</h2>
+              <button type="button" id="lab-edit-request">Edit combinations</button>
+            </div>
+            <div id="lab-guide-starters" class="lab-guide-choices" role="group" aria-label="Starting points"></div>
+            <form id="lab-guide-form">
+              <label for="lab-guide-input">Or describe a sound</label>
+              <div class="lab-guide-input">
+                <input id="lab-guide-input" type="text" maxlength="250" placeholder="LFO + reverb" required>
+                <button type="submit">Ask the guide</button>
+              </div>
+            </form>
+            <section id="lab-guide-result" class="lab-guide-result" role="region" aria-label="Guide result" tabindex="-1" hidden></section>
+          </section>
+
+          <section id="lab-sq1" class="lab-card sq1-workbench" aria-labelledby="sq1-title" hidden>
+            <div id="sq1-experiments" class="sq1-experiments" aria-label="SQ-1 experiments" role="group"></div>
+            <details id="sq1-guide" class="sq1-guide">
+              <summary>SQ‑1 Pattern guide</summary>
+              <div id="sq1-guide-examples" class="lab-request-chips" role="group" aria-label="Pattern starting points"></div>
+              <form id="sq1-guide-form">
+                <div id="sq1-guide-fields" class="lab-request-fields"></div>
+                <button type="submit">Suggest a pattern</button>
+              </form>
+              <form id="sq1-guide-text-form">
+                <label for="sq1-guide-input">Or describe a pattern in English or Icelandic</label>
+                <div class="lab-guide-input">
+                  <input id="sq1-guide-input" type="text" maxlength="220" placeholder="Slow bass riff with short gates and strong accents" required>
+                  <button type="submit">Ask the SQ‑1 guide</button>
+                </div>
+              </form>
+              <section id="sq1-guide-result" aria-label="SQ-1 guide result" role="region" tabindex="-1" hidden></section>
+            </details>
+            <div class="sq1-stage">
+              <div class="sq1-intro">
+                <p id="sq1-topic" class="lab-micro"></p>
+                <h2 id="sq1-title" tabindex="-1"></h2>
+                <p id="sq1-goal"></p>
+                <button type="button" id="sq1-apply">Use this setup</button>
+                <p id="sq1-status" role="status"></p>
+              </div>
+              <div class="sq1-display">
+                <div id="sq1-pattern">
+                  <div class="sq1-lane-label"><strong>Row A</strong><span id="sq1-purpose-A"></span></div>
+                  <div id="sq1-lane-A" class="sq1-lane" role="group" aria-label="Row A steps"></div>
+                  <div class="sq1-lane-label"><strong>Row B</strong><span id="sq1-purpose-B"></span></div>
+                  <div id="sq1-lane-B" class="sq1-lane" role="group" aria-label="Row B steps"></div>
+                  <p class="sq1-legend">• Gate on <span>– Rest</span> <span>× Skip</span></p>
+                  <p id="sq1-loop-length" class="sq1-loop-length"></p>
+                </div>
+                <div id="sq1-clock-sketch" hidden>
+                  <strong>SYNC OUT · pulse spacing</strong>
+                  <div class="sq1-clock-plot" role="img" aria-label="Illustration of a repeating clock pulse. Faster speed brings the pulses closer together.">
+                    <span id="sq1-clock-rate"></span>
+                  </div>
+                  <p>Clock sketch. Listen for the handoffs on the 2600.</p>
+                </div>
+                <div id="sq1-compare" class="lab-ab" role="group" aria-label="Compare SQ-1 patterns">
+                  <button type="button" data-variant="start">Starting setup</button>
+                  <button type="button" data-variant="change" id="sq1-variant"></button>
+                  <button type="button" data-variant="guide" id="sq1-guided-pattern" hidden>Guided pattern</button>
+                </div>
+              </div>
+            </div>
+            <div class="sq1-listen">
+              <strong>Listen for</strong>
+              <p id="sq1-listen" aria-live="polite"></p>
+              <p id="sq1-action"></p>
+            </div>
+
+            <details id="sq1-connections">
+              <summary>Set it up on both devices</summary>
+              <p id="sq1-setup"></p>
+              <p><strong>SQ‑1</strong> · Set the selector to Parallel Order (→). Match the knob targets under Pattern controls. For notes, set CV A RANGE to 1V and CV A BEHAVIOR to CHROMA. For a continuous control lane, use CV B RANGE 1V and LINEAR.</p>
+              <p>Use MODE/CLEAR to select GATE ON/OFF or ACTIVE STEP, then match the step buttons. Use SLIDE for steps that should glide on a CV output. Use STEP JUMP with the SQ‑1 stopped to tune individual note steps. Start playback on the real SQ‑1.</p>
+              <div id="sq1-routes"></div>
+            </details>
+
+            <details id="sq1-pattern-controls">
+              <summary>Pattern controls</summary>
+              <div class="sq1-settings">
+                <div><label>SPEED · knob % <input id="sq1-speed" type="number" min="0" max="100" step="1"></label></div>
+                <div><label>DUTY · knob % <input id="sq1-duty" type="number" min="0" max="100" step="1"></label></div>
+                <div><label>A MIDI channel <input id="sq1-midi-channel" type="number" min="1" max="16" step="1"></label></div>
+              </div>
+              <details id="sq1-step-edit">
+                <summary id="sq1-selected">Step A1</summary>
+                <div class="sq1-value">
+                  <label for="sq1-value">Step knob</label>
+                  <input id="sq1-value" type="range" min="0" max="100" step="1">
+                  <output id="sq1-value-readout" for="sq1-value"></output>
+                </div>
+                <div class="sq1-flags">
+                  <div><label><input id="sq1-gate" type="checkbox"> Gate on</label></div>
+                  <div><label><input id="sq1-active" type="checkbox"> Active step</label></div>
+                  <div><label><input id="sq1-slide" type="checkbox"> Slide</label></div>
+                </div>
+                <p id="sq1-step-help"></p>
+              </details>
+            </details>
+
+            <details>
+              <summary>Why it behaves this way</summary>
+              <p id="sq1-why"></p>
+              <p>The step display shows the pattern you intend to enter by hand. Use the physical SQ‑1 LEDs and the sound from the 2600 to check the result.</p>
+            </details>
+
+            <details id="sq1-explore">
+              <summary>Explore SQ‑1 modes and jacks</summary>
+              <div class="sq1-explore-grid">
+                <div>
+                  <label for="sq1-mode">Compare sequencer modes</label>
+                  <select id="sq1-mode"></select>
+                  <p id="sq1-mode-order" class="sq1-mode-order"></p>
+                  <p id="sq1-mode-b"></p>
+                  <p id="sq1-mode-why"></p>
+                  <p>Mode comparison leaves the loaded pattern as it is.</p>
+                </div>
+                <div>
+                  <div id="sq1-ports" class="sq1-ports" aria-label="SQ-1 jack groups" role="group"></div>
+                  <strong id="sq1-port-name"></strong>
+                  <p id="sq1-port-why"></p>
+                </div>
+              </div>
+              <details>
+                <summary>Voltage, gates and sync</summary>
+                <p>Pitch via CV can use 1V, 2V or 5V ranges with one volt per octave. The 8V position uses Hz/V. A LINEAR row can move a filter in between the steps you would use for notes. MIDI notes use semitone steps and SQ‑1 Slide applies to CV.</p>
+                <p>Keep the positive gate setting for positive-trigger hardware. Check the destination's trigger threshold separately. SQ‑1 SYNC OUT is a short 5 V pulse. On the 2600, the S/H EXT CLK IN threshold is above 3 V. The lower envelope S/H CLOCK jack requires above 6 V.</p>
+                <p>Global SYNC x1 and x2 set the relationship between pulses and steps. Check the SQ‑1 play LEDs against the heard change before assuming a one-to-one count.</p>
+              </details>
+              <p><a class="lab-guide-link" href="https://www.korg.com/us/support/download/product/0/436/" target="_blank" rel="noopener">Korg manual and specifications ↗</a></p>
+            </details>
+
+            <button type="button" id="sq1-next" class="sq1-next"></button>
+          </section>
+
+          <section id="lab-uno" class="lab-card uno-workbench" aria-labelledby="uno-title" hidden>
+            <div class="uno-tools">
+              <h2>UNO Synth PRO X</h2>
+              <div id="uno-filters" class="lab-request-chips" aria-label="Filter UNO experiments" role="group"></div>
+            </div>
+            <div id="uno-recipes" class="uno-recipes" role="group" aria-label="UNO experiments"></div>
+            <div id="uno-stage" class="uno-stage" data-stage="a">
+              <header>
+                <p id="uno-gear" class="lab-micro"></p>
+                <h2 id="uno-title" tabindex="-1"></h2>
+                <p id="uno-intro"></p>
+                <button type="button" id="uno-apply">Use this setup</button>
+                <p id="uno-status" role="status"></p>
+              </header>
+              <div class="uno-compare">
+                <div class="lab-ab" role="group" aria-label="Compare UNO setups">
+                  <button type="button" id="uno-a"></button>
+                  <button type="button" id="uno-b"></button>
+                </div>
+                <p id="uno-change"></p>
+                <div class="uno-listen">
+                  <strong>Listen for</strong>
+                  <p id="uno-listen" aria-live="polite"></p>
+                </div>
+              </div>
+            </div>
+            <div id="uno-wires" class="uno-wires" aria-label="Cables"></div>
+            <div id="uno-matrix" class="uno-matrix" hidden>
+              <strong>UNO Matrix</strong>
+              <div id="uno-matrix-rows"></div>
+              <p>Press SOURCE + DEST to pick a free slot. Set SOURCE and DEST, then bring up AMOUNT from zero.</p>
+            </div>
+            <details id="uno-setup-details" open>
+              <summary>Settings on the instruments</summary>
+              <ol id="uno-steps"></ol>
+              <div class="uno-fields">
+                <label id="uno-midi-setting">MIDI channel <input id="uno-channel" type="number" min="1" max="16" step="1"></label>
+                <label>UNO preset reference <input id="uno-preset" type="text" maxlength="80" placeholder="Name or slot (optional)"></label>
+              </div>
+            </details>
+            <details>
+              <summary>Why it works</summary>
+              <p id="uno-why"></p>
+            </details>
+            <details id="uno-check">
+              <summary>Check a cable</summary>
+              <div class="uno-fields">
+                <label>From <select id="uno-from"></select></label>
+                <label>To <select id="uno-to"></select></label>
+              </div>
+              <p id="uno-check-result" role="status"></p>
+              <p>Based on the documented panel and signal limits. Use the one-way audio chain shown in an experiment. Mute monitoring before changing the connections. The Lab records settings for you to apply by hand.</p>
+              <p><a href="https://cvp.com/pdf/uno_synth_pro_x_user_manual.pdf" class="lab-guide-link">UNO Synth PRO X user manual ↗</a></p>
+            </details>
+          </section>
+
+          <details id="lab-path" class="lab-card lab-disclosure">
+            <summary>Follow the signal</summary>
+            <p id="lab-path-summary"></p>
+            <ul id="lab-route-alerts" class="lab-alerts"></ul>
+            <ul id="lab-paths" class="lab-paths" aria-label="Audio paths"></ul>
+            <ul id="lab-modulation" class="lab-modulation" aria-label="Modulation paths"></ul>
+          </details>
+
+          <details id="lab-setup" class="lab-card lab-disclosure" open>
+            <summary>Panel setup <span id="lab-patch-label"></span><span id="lab-drive"></span></summary>
+            <p id="lab-setting-note"></p>
+            <p id="lab-tune"></p>
+            <div class="lab-setup-grid">
+              <div id="lab-cable-slot"></div>
+              <div class="lab-fader-card">
+                <h3>Fader and switch targets</h3>
+                <div id="lab-fader-deck" class="safari-deck"></div>
+              </div>
+            </div>
+          </details>
+        </div>
+
+      </div>
+    </section>
+    <section class="box safari-library" aria-labelledby="safari-title">
+      <div class="safari-title">
+        <h2 id="safari-title">Patch Safari</h2>
+        <p>Five patches to play on your 2600.</p>
+      </div>
+      <div id="safari-catalog" class="safari-catalog" role="group" aria-label="Choose a Safari patch"></div>
+    </section>
+    <aside class="rail">
+      <section class="box compose">
+        <h2>Describe a sound</h2>
+        <form id="compile">
+          <label class="sr-only" for="intent">Describe a sound</label>
+          <textarea id="intent" rows="4" required></textarea>
+          <div class="compose-row">
+            <label for="budget">Cable budget</label>
+            <input id="budget" type="number" min="0" max="20" step="1" value="8" required>
+            <button class="primary" type="submit">Compile <span aria-hidden="true">↗</span></button>
+          </div>
+        </form>
+        <div id="examples" class="examples" aria-label="Example sound descriptions"></div>
+        <details class="syntax">
+          <summary>Supported descriptions</summary>
+          <p>Start with bass, lead, pluck, pad, drone or percussion. Add saw, pulse, sine, triangle, noise or ring mod.</p>
+          <p>Combine PWM, vibrato, tremolo, pitch envelope, filter envelope, filter sweep, audio-rate FM, hard sync, detune and reverb. Use stepped pitch or stepped cutoff, then add smoothed, blended with square LFO or clock on notes.</p>
+          <p>Try slow, fast, gentle, strong, bright, dark or resonant. MIDI, manual and S/H clock envelopes set the performance source.</p>
+        </details>
+        <p id="compiler-message" class="message" role="status"></p>
+      </section>
+
+      <section class="box">
+        <h2>Candidate patches</h2>
+        <div id="candidates"></div>
+      </section>
+
+      <section class="box compare">
+        <h2>Patch changeover</h2>
+        <p>Mark a starting patch to see which cables and controls change.</p>
+        <button id="baseline" type="button">Mark current as baseline</button>
+        <p id="baseline-label" class="quiet"></p>
+        <details id="delta-detail" hidden>
+          <summary id="delta-count">Changes from baseline</summary>
+          <ul id="delta"></ul>
+        </details>
+      </section>
+
+      <section class="box bench">
+        <h2>Modulation depth</h2>
+        <p>Estimate from the effective voltage excursion. Panel fader travel is a starting position.</p>
+        <label for="depth-target">Destination</label>
+        <select id="depth-target"><option value="pitch">Pitch · calibrated 1 V/oct</option><option value="pwm">PWM · nominal sensitivity</option></select>
+        <label for="volts">Excursion from center (V peak)</label>
+        <input id="volts" type="number" value="0.02" min="0" max="20" step="any">
+        <label id="width-wrap" for="width" hidden>Pulse width (%)</label>
+        <input id="width" type="number" value="50" min="10" max="90" step="any" hidden>
+        <output id="depth-result"></output>
+        <p id="depth-note"></p>
+      </section>
+    </aside>
+
+    <section class="work">
+      <details class="box inverse-workbench" id="wav-workbench">
+        <summary>WAV → Physical patch</summary>
+        <p>Choose an isolated note, hit or phrase. Analyze up to eight seconds, then open a ranked patch in the editor.</p>
+        <form id="wav-reference-form" class="wav-file-form">
+          <label class="wav-file">Reference WAV<input id="wav-reference-file" type="file" accept=".wav,.wave,audio/wav,audio/wave,audio/x-wav"></label>
+          <label>Start (s)<input id="wav-reference-start" type="number" min="0" step="any" value="0" required></label>
+          <label>Length (s)<input id="wav-reference-length" type="number" min=".12" max="8" step="any" value="8" required></label>
+          <label>Analysis channel<select id="wav-reference-channel"><option value="auto">Auto · strongest</option></select></label>
+          <label>Cable limit<input id="wav-budget" type="number" min="0" max="20" step="1" value="8" required></label>
+          <button id="wav-reference-run" class="primary" type="submit" disabled>Analyze and rank</button>
+          <button id="wav-reference-play" type="button">Play excerpt</button>
+        </form>
+        <p id="wav-reference-status" class="message" role="status"></p>
+        <audio id="wav-reference-player" controls preload="metadata" aria-label="Original reference recording" hidden></audio>
+        <section id="wav-results" hidden>
+          <div id="wav-features"></div>
+          <figure class="wav-traces">
+            <figcaption><span>Reference</span><span>Inspected take</span> · time in each excerpt</figcaption>
+            <canvas id="wav-chart" role="img" aria-label="Tracks of normalized level, dominant pitch in hertz, and changing spectral shape. Values also appear in the measurement summary."></canvas>
+          </figure>
+          <h3>Fidelity and evidence</h3>
+          <div id="wav-notices"></div>
+          <h3>Ranked physical patches</h3>
+          <div id="wav-ranked"></div>
+          <h3>Compare a 2600 take</h3>
+          <p>With the recorded patch open in the editor, import your take. Use the same note or phrase and a comparable excerpt. Measured penalties compare only imported recordings for this reference.</p>
+          <form id="wav-take-form" class="wav-file-form">
+            <label class="wav-file">Take WAV<input id="wav-take-file" type="file" accept=".wav,.wave,audio/wav,audio/wave,audio/x-wav"></label>
+            <label>Start (s)<input id="wav-take-start" type="number" min="0" step="any" value="0" required></label>
+            <label>Length (s)<input id="wav-take-length" type="number" min=".12" max="8" step="any" value="8" required></label>
+            <label>Analysis channel<select id="wav-take-channel"><option value="auto">Auto · strongest</option></select></label>
+            <button id="wav-take-run" class="primary" type="submit" disabled>Compare take</button>
+            <button id="wav-take-play" type="button">Play excerpt</button>
+          </form>
+          <p id="wav-take-status" class="message" role="status"></p>
+          <audio id="wav-take-player" controls preload="metadata" aria-label="Original take recording" hidden></audio>
+          <div id="wav-takes"></div>
+        </section>
+      </details>
+      <section class="box patch-head" id="patch-editor">
+        <div>
+          <label class="sr-only" for="patch-name">Patch name</label>
+          <input id="patch-name" type="text" aria-label="Patch name" maxlength="100" value="Untitled patch">
+          <p id="patch-summary"></p>
+        </div>
+        <div id="output-state" class="status" aria-live="polite"></div>
+      </section>
+
+      <section class="box safari-guide" id="safari-guide" aria-label="Safari field guide" hidden>
+        <p id="safari-description"></p>
+        <div>
+          <h3>Play</h3>
+          <p id="safari-play"></p>
+        </div>
+        <div>
+          <h3>Variations</h3>
+          <div id="safari-variations" class="safari-variations" role="group" aria-label="Patch variations"></div>
+          <p id="safari-cue"></p>
+          <div id="safari-changes" role="status" hidden></div>
+        </div>
+        <details id="safari-tuning">
+          <summary>Tune by ear</summary>
+          <p id="safari-tune"></p>
+        </details>
+        <nav class="safari-links" aria-label="Patch setup">
+          <a href="#patch-cables">Cable map ↓</a>
+          <a href="#safari-faders">Fader positions ↓</a>
+          <button id="safari-edit" type="button">Edit in compiler</button>
+        </nav>
+      </section>
+
+      <div id="patch-setup">
+        <section class="box wiring" id="patch-cables">
+          <div class="section-heading">
+            <div><h2>Cable map</h2><p>Schematic view of the instrument jacks. Use 3.5 mm TS patch cables.</p></div>
+            <span id="wire-count" class="quiet"></span>
+          </div>
+          <div id="map" class="map"></div>
+          <ol id="cables" class="cables"></ol>
+          <form id="add-cable" class="cable-form">
+            <label>From jack<select id="from" required></select></label>
+            <label>To jack<select id="to" required></select></label>
+            <button type="submit">Add cable</button>
+          </form>
+          <details class="external">
+            <summary>Declare an external source</summary>
+            <form id="external-form">
+              <label>Source name<input id="external-name" type="text" required maxlength="60" placeholder="Sequencer gate"></label>
+              <label>Signal type<select id="external-type">
+                <option value="gate">Gate</option><option value="clock">Clock</option><option value="trigger">Trigger</option>
+                <option value="cv">CV</option><option value="lfo">LFO</option><option value="pulse">Pulse</option><option value="audio">Audio</option>
+              </select></label>
+              <label>Minimum V <span class="quiet">(optional)</span><input id="external-min" type="number" step="any" placeholder="0"></label>
+              <label>Maximum V <span class="quiet">(optional)</span><input id="external-max" type="number" step="any" placeholder="5"></label>
+              <button type="submit">Add source</button>
+            </form>
+            <ul id="external-list"></ul>
+          </details>
+          <p id="edit-message" class="message" role="status"></p>
+        </section>
+
+        <section class="box safari-faders" id="safari-faders" aria-labelledby="safari-fader-title" hidden>
+          <h2 id="safari-fader-title">Fader positions</h2>
+          <p>For a fresh setup, turn your monitoring down, unplug the old patch and set all faders to minimum. Connect the cables, set the switches and raise the faders shown here. Bring your monitoring up slowly.</p>
+          <p>Fader values are approximate travel from minimum toward maximum. Pulse width uses duty cycle. Play notes on the 2600’s MIDI channel.</p>
+          <div id="safari-deck" class="safari-deck"></div>
+        </section>
+      </div>
+
+      <div class="inspection">
+        <section class="box explanation">
+          <h2>Signal analysis</h2>
+          <label class="listen" for="monitor">Listen point <select id="monitor"></select></label>
+          <div id="alerts"></div>
+          <div id="paths"></div>
+          <details id="normal-detail">
+            <summary id="normal-count">Active normalled routes</summary>
+            <ul id="normals" class="lines"></ul>
+          </details>
+          <div id="behavior"></div>
+        </section>
+
+        <section class="box settings">
+          <h2>Panel settings</h2>
+          <label for="drive">Performance source <select id="drive">
+            <option value="unknown">Unknown</option><option value="midi">MIDI notes</option>
+            <option value="manual">MANUAL button</option><option value="none">No MIDI / manual</option>
+          </select></label>
+          <p>Percentages refer to fader travel. Pulse width uses its marked scale. Blank values represent unknown positions.</p>
+          <ol id="instructions"></ol>
+          <div id="quick-settings"></div>
+          <div id="controls"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Hardware model based on Behringer’s Quick Start Guide and panel labels. Generated sounds await hardware listening.</span>
+    <a href="https://www.behringer.com/en/products/0718-AAI" target="_blank" rel="noopener">Manufacturer documentation ↗</a>
+  </footer>
+</body>
+</html>
